@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Deals - StudentConnect</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-protected="true">
+  <nav>
+    <h1>StudentConnect</h1>
+    <div>
+      <a href="/">Marketplace</a>
+      <a href="/post-item">Post Item</a>
+      <a href="/transactions">My Deals</a>
+      <a href="/profile">Profile</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="form-box" style="max-width:520px; margin-top:20px;">
+      <h2>Mark an Item as Sold</h2>
+      <select id="soldItem"></select>
+      <input type="email" id="buyerEmail" placeholder="Buyer's registered email">
+      <button onclick="markSold()">Mark as Sold</button>
+      <p>Payment is made directly between buyer and seller, outside this website.</p>
+    </div>
+
+    <h2>Items I Sold</h2>
+    <div id="soldList"></div>
+
+    <h2>Items I Bought</h2>
+    <div id="boughtList"></div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script src="/transactions.js"></script>
+</body>
+</html>

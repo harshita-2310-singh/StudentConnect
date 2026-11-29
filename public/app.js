@@ -1,15 +1,17 @@
-// ---------- Helpers ----------
+
 const token = localStorage.getItem('token');
 
-// One function for all API calls. It attaches the JWT automatically.
 async function api(url, method = 'GET', body) {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = {};
   if (token) headers['Authorization'] = 'Bearer ' + token;
+
+  const isForm = body instanceof FormData;
+  if (body && !isForm) headers['Content-Type'] = 'application/json';
 
   const res = await fetch(url, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json();
   return { ok: res.ok, data };
@@ -19,15 +21,11 @@ function logout() {
   localStorage.removeItem('token');
   window.location.href = '/login';
 }
-
-// Stops user text from being treated as HTML
 function esc(text) {
   const div = document.createElement('div');
   div.textContent = text || '';
   return div.innerHTML;
 }
-
-// Pages marked data-protected need a login
 if (document.body.dataset.protected && !token) {
   window.location.href = '/login';
 }
@@ -82,15 +80,19 @@ async function loadItems() {
     grid.innerHTML = '<p>No items found.</p>';
     return;
   }
-  grid.innerHTML = data.map((item) => `
-    <div class="card">
-      <img src="${esc(item.imageUrl) || ''}" alt="item">
-      <h3>${esc(item.name)}</h3>
-      <p class="price">Rs. ${item.price}</p>
-      <p>${esc(item.condition)} | ${esc(item.location)}</p>
-      <p>Seller: ${esc(item.sellerName)}</p>
-      <span class="badge">${esc(item.status)}</span>
-    </div>`).join('');
+    grid.innerHTML = data.map((item) => `
+    <a class="card-link" href="/product?id=${item.id}">
+      <div class="card">
+        ${item.imageUrl
+          ? `<img src="${esc(item.imageUrl)}" alt="item">`
+          : '<div class="noimg">No image</div>'}
+        <h3>${esc(item.name)}</h3>
+        <p class="price">Rs. ${item.price}</p>
+        <p>${esc(item.condition)} | ${esc(item.location)}</p>
+        <p>Seller: ${esc(item.sellerName)}</p>
+        <span class="badge">${esc(item.status)}</span>
+      </div>
+    </a>`).join('');
 }
 
 if (document.getElementById('itemGrid')) {
@@ -99,21 +101,32 @@ if (document.getElementById('itemGrid')) {
   document.getElementById('loginLink').style.display = token ? 'none' : 'inline';
   document.getElementById('logoutLink').style.display = token ? 'inline' : 'none';
 }
-
 // ---------- Post Item ----------
+const imageInput = document.getElementById('image');
+if (imageInput) {
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    const preview = document.getElementById('preview');
+    if (file) {
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+    }
+  });
+}
+
 const itemForm = document.getElementById('itemForm');
 if (itemForm) {
   itemForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const { ok, data } = await api('/api/items', 'POST', {
-      name: document.getElementById('name').value,
-      category: document.getElementById('category').value,
-      price: document.getElementById('price').value,
-      condition: document.getElementById('condition').value,
-      description: document.getElementById('description').value,
-      location: document.getElementById('location').value,
-      imageUrl: document.getElementById('imageUrl').value,
+
+    const form = new FormData();
+    ['name', 'category', 'price', 'condition', 'description', 'location'].forEach((id) => {
+      form.append(id, document.getElementById(id).value);
     });
+    const file = document.getElementById('image').files[0];
+    if (file) form.append('image', file); 
+
+    const { ok, data } = await api('/api/items', 'POST', form);
     if (ok) window.location.href = '/';
     else document.getElementById('message').textContent = data.message;
   });
@@ -139,13 +152,14 @@ async function loadMyItems() {
       <img src="${esc(item.imageUrl) || ''}" alt="item">
       <h3>${esc(item.name)}</h3>
       <p class="price">Rs. ${item.price}</p>
-      <select onchange="changeStatus(${item.id}, this.value)">
+      <select onchange="changeStatus('${item.id}', this.value)">
         <option value="active" ${item.status === 'active' ? 'selected' : ''}>Active</option>
         <option value="inactive" ${item.status === 'inactive' ? 'selected' : ''}>Inactive</option>
-        <option value="sold" ${item.status === 'sold' ? 'selected' : ''}>Sold</option>
+        <option value="sold" disabled ${item.status === 'sold' ? 'selected' : ''}>Sold</option>
       </select>
-      <button onclick="deleteItem(${item.id})">Delete</button>
+      <button onclick="deleteItem('${item.id}')">Delete</button>
     </div>`).join('');
+
 }
 
 async function changeStatus(id, status) {
