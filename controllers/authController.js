@@ -8,12 +8,12 @@ exports.register = async (req, res) => {
   if (!name || !email || !password || !collegeId) {
     return res.status(400).json({ message: 'All fields are required' });
   }
-  if (User.findByEmail(email)) {
+  if (await User.findOne({ email })) {
     return res.status(400).json({ message: 'Email already registered' });
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10); 
-  User.create({ name, email, password: hashedPassword, collegeId });
+  const hashedPassword = await bcrypt.hash(password, 10);
+  await User.create({ name, email, password: hashedPassword, collegeId });
 
   res.status(201).json({ message: 'Registered successfully' });
 };
@@ -21,7 +21,7 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
-  const user = User.findByEmail(email);
+  const user = await User.findOne({ email });
   if (!user) {
     return res.status(400).json({ message: 'Invalid email or password' });
   }
@@ -34,12 +34,18 @@ exports.login = async (req, res) => {
   const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '1d' });
   res.json({ message: 'Login successful', token });
 };
-exports.getProfile = (req, res) => {
-  const user = User.findById(req.userId);
+
+exports.getProfile = async (req, res) => {
+  const user = await User.findById(req.userId);
+  if (!user) return res.status(404).json({ message: 'User not found' });
+
   res.json({ id: user.id, name: user.name, email: user.email, collegeId: user.collegeId });
 };
-exports.updateProfile = (req, res) => {
+
+exports.updateProfile = async (req, res) => {
   const { name, collegeId } = req.body;
-  const user = User.update(req.userId, { name, collegeId });
+  const user = await User.findByIdAndUpdate(req.userId, { name, collegeId }, { new: true });
+  if (!user) return res.status(404).json({ message: 'User not found' });
+
   res.json({ id: user.id, name: user.name, email: user.email, collegeId: user.collegeId });
 };

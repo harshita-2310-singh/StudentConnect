@@ -1,27 +1,19 @@
-const items = [];
-let nextId = 1;
+const mongoose = require('mongoose');
 
-const Item = {
-  create(data) {
-    const item = { id: nextId++, status: 'active', ...data };
-    items.push(item);
-    return item;
+const itemSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    category: { type: String, required: true },
+    price: { type: Number, required: true },
+    condition: { type: String, required: true },
+    description: String,
+    location: String,
+    imageUrl: String,
+    status: { type: String, enum: ['active', 'inactive', 'sold'], default: 'active' },
+    sellerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    sellerName: String,
   },
-  getAll() {
-    return items;
-  },
-  findById(id) {
-    return items.find((i) => i.id === id);
-  },
-  update(id, data) {
-    const item = items.find((i) => i.id === id);
-    if (item) Object.assign(item, data);
-    return item;
-  },
-  remove(id) {
-    const index = items.findIndex((i) => i.id === id);
-    if (index !== -1) items.splice(index, 1);
-  },
-};
+  { timestamps: true, toJSON: { virtuals: true } } // virtuals: true sends "id" to the browser
+);
 
-module.exports = Item;
+module.exports = mongoose.model('Item', itemSchema);
